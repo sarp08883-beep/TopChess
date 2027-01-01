@@ -697,13 +697,13 @@ let chain=Promise.resolve(),curG;
 function save(data){return chain=chain.then(()=>write(data))}
 async function write(data){
  try{await db.collection('players').doc(me).set(data);msg=''}catch(e){msg='Kaydedilemedi. Firestore kurallarını kontrol et.'}
- draw();
+ drawFriends();
 }
 window.net={get me(){return me},get players(){return players},open:()=>open.click(),friends:()=>mine().friends.filter(id=>arr(players[id]?.friends).includes(me)),send:g=>{curG=g;return save(mine())}};
 const mine=()=>{const p=players[me]||{};return{name:p.name,friends:[...arr(p.friends)],no:[...arr(p.no)],g:curG!==undefined?curG:p.g||null}};
 const addFriend=id=>{const m=mine();m.no=m.no.filter(x=>x!==id);if(!m.friends.includes(id))m.friends.push(id);save(m)};
 const drop=id=>{const m=mine();m.friends=m.friends.filter(x=>x!==id);if(!m.no.includes(id))m.no.push(id);save(m)};
-function draw(){
+function drawFriends(){
  const named=ready&&players[me]?.name;
  list.textContent='';note.textContent=msg;skip.textContent=named?'Kapat':'Misafir olarak oyna';
  if(!me){head.textContent='Satranç’a hoş geldin';input.hidden=true;ok.textContent=connecting?'Bağlanıyor…':'Google ile oturum aç';ok.disabled=connecting;return}
@@ -728,14 +728,14 @@ if(window.firebase&&FIREBASE_AYARI.apiKey!=='BURAYA'){
   stop?.();stop=null;players={};ready=false;me=u?u.uid:null;out.hidden=!u;open.textContent='👥 Arkadaşlar';
   if(u)stop=db.collection('players').onSnapshot(q=>{
    players={};q.docs.forEach(x=>players[x.id]=x.data());
-   if(!q.metadata.fromCache)ready=true;draw();
-  },()=>{msg='Arkadaş listesi yüklenemedi. Firestore kurallarını kontrol et.';draw()});
-  draw();
+   if(!q.metadata.fromCache)ready=true;drawFriends();
+  },()=>{msg='Arkadaş listesi yüklenemedi. Firestore kurallarını kontrol et.';drawFriends()});
+  drawFriends();
  });
 }
 function login(){
- if(!auth){msg='Firebase ayarı henüz girilmedi.';return draw()}
- msg='';auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>{msg='Oturum açılamadı. Açılır pencereye izin ver ve alan adını Firebase’de yetkilendir.';draw()});
+ if(!auth){msg='Firebase ayarı henüz girilmedi.';return drawFriends()}
+ msg='';auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>{msg='Oturum açılamadı. Açılır pencereye izin ver ve alan adını Firebase’de yetkilendir.';drawFriends()});
 }
 out.onclick=()=>auth.signOut();
 ok.onclick=()=>{
@@ -743,17 +743,17 @@ ok.onclick=()=>{
  const text=input.value.trim();if(!text)return;
  const hit=Object.keys(players).find(id=>id!==me&&key(players[id].name)===key(text));
  if(!players[me]?.name){
-  if(hit){msg='Bu ad alınmış, başka bir ad dene.';return draw()}
+  if(hit){msg='Bu ad alınmış, başka bir ad dene.';return drawFriends()}
   input.value='';save({name:text,friends:[],no:[]});
  }else{
-  if(!hit){msg='Bu adda bir oyuncu bulunamadı.';return draw()}
+  if(!hit){msg='Bu adda bir oyuncu bulunamadı.';return drawFriends()}
   input.value='';msg='';addFriend(hit);
  }
 };
 input.onkeydown=e=>{if(e.key==='Enter')ok.click()};
 skip.onclick=()=>d.close();
-open.onclick=()=>{draw();d.showModal()};
-draw();d.showModal();
+open.onclick=()=>{drawFriends();d.showModal()};
+drawFriends();d.showModal();
 }
 </script>
 <style>#home{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 110px}#home[hidden]{display:none}
@@ -816,7 +816,7 @@ function playSheet(){
  const times=el('div','row');
  for(const [t,label] of [[0,'Süresiz'],[180,'3 dk'],[300,'5 dk'],[600,'10 dk']]){const b=btn(label,()=>{tc=t;playSheet()});b.setAttribute('aria-pressed',tc===t);times.append(b)}
  const n=incoming().length;
- dlg.append(el('h2','','Oyna'),times,btn('🤖 Botlarla oyna',()=>{dlg.close();window.pickBot()},'o go'),btn('🌐 Çevrim içi oyna',e=>{e.currentTarget.textContent='🌐 Yakında!'}),btn('Kapat',()=>dlg.close()));
+ dlg.append(el('h2','','Oyna'),times,btn('🤖 Botlarla oyna',()=>{dlg.close();window.pickBot()},'o go'),btn('🌐 Çevrim içi oyna',()=>{dlg.close();window.live(tc)}),btn('Kapat',()=>dlg.close()));
  if(!dlg.open)dlg.showModal();
 }
 function onlineSheet(){
@@ -1020,6 +1020,14 @@ body.lesson .panel,body.lesson #clock,body.lesson #foe,body.lesson #chat,body.le
 {
 const E='rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq',N='r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq',I='r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq',O='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq';
 const UNITS=[
+['📜','Kurallar: şah, mat, pat',[
+['4k3/8/8/8/8/8/8/R3K3 w','Şah çekmek, bir taşınla rakip şahı tehdit etmektir. Rakip bu tehditten hemen kurtulmak zorundadır. Kalenle a8 karesine giderek şah çek.','a1a8'],
+['4r1k1/8/8/8/8/8/8/4K3 w','Şahın tehdit altındaysa üç yol var: kaçmak, araya taş koymak ya da saldıran taşı almak. Şimdi şahını güvenli bir kareye kaçır.','e1d1 e1d2 e1f1 e1f2'],
+['6k1/5ppp/8/8/8/8/8/4R1K1 w','Şah mat, tehdit altındaki şahın hiçbir kurtuluş yolu olmamasıdır. Oyun biter ve mat eden kazanır. Tek hamlede mat et.','e1e8'],
+['7k/5Q2/6K1/8/8/8/8/8 w','Pat, sırası gelen tarafın şahı tehdit altında değilken oynayacak hamlesi olmamasıdır. Oyun berabere biter. Rakibi pat yapma, mat et.','f7g7 f7f8 f7e8'],
+['8/P6k/8/8/8/8/8/4K3 w','Son sıraya ulaşan piyon terfi eder, genellikle vezir olur. Piyonunu son sıraya sür.','a7a8'],
+['4k3/8/8/3pP3/8/8/8/4K3 w - d6','Rakip piyon iki kare ilerleyip piyonunun yanına gelirse, onu geçerken alabilirsin. Bunu yalnızca hemen sonraki hamlede yapabilirsin. Siyah piyonu geçerken al.','e5d6'],
+['4k3/8/8/8/8/8/8/4K3 w','Aynı konum üç kez oluşursa, elli hamle boyunca taş alınmaz ve piyon oynanmazsa ya da mat edecek taş kalmazsa oyun berabere biter. Şahını bir kare oynat.','e1d1 e1d2 e1e2 e1f2 e1f1']]],
 ['♟️','Satrancın temelleri',[
 [O,'Amaç rakip şahı mat etmek. Piyon düz ilerler, ilk hamlesinde iki kare gidebilir. e piyonunu iki kare sür.','e2e4'],
 ['4k3/8/8/8/8/8/8/1N2K3 w','At L şeklinde gider ve taşların üstünden atlar. Atını c3 karesine götür.','b1c3'],
@@ -1057,11 +1065,11 @@ const UNITS=[
 ['rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq','Vezir Gambiti: d5 piyonunu merkezden çekmeye çalış. c4 oyna.','c2c4'],
 [I,'Evans Gambiti: fili yoldan çekmek için b piyonunu feda et. b4 oyna.','b2b4'],
 [N,'İskoç Gambiti merkezi hemen açar. d4 oyna.','d2d4']]]];
-let done=[];try{done=JSON.parse(localStorage.getItem('lessons')||'[]')}catch(e){}
-const mark_=u=>{if(!done.includes(u))done.push(u);try{localStorage.setItem('lessons',JSON.stringify(done))}catch(e){}};
+let done=[];try{done=JSON.parse(localStorage.getItem('lessons2'))||JSON.parse(localStorage.getItem('lessons')||'[]').map(x=>x+1)}catch(e){}
+const mark_=u=>{if(!done.includes(u))done.push(u);try{localStorage.setItem('lessons2',JSON.stringify(done))}catch(e){}};
 const d=el('dialog'),box=el('div');box.id='ls';box.hidden=true;document.body.append(d);$('board').before(box);
 let L=null,coachMatch=false;
-const QUIZ=[[1,0],[1,1],[4,0],[4,1],[4,2],[5,2],[0,6]];
+const QUIZ=[[0,2],[2,0],[2,1],[5,0],[5,1],[5,2],[6,2],[1,6]];
 const button=(t,f,c='o')=>{const b=el('button',c,t);b.onclick=f;return b};
 function say(text,...buttons){
  const c=COACH[cid],row=el('div','row'),top=el('div','',`<div class="coach" style="border:0;padding:0;align-self:start">${face(c)}</div><div class="say" style="flex:1"><b>${c[0]}</b><br>${text}</div>`);
@@ -1069,13 +1077,13 @@ function say(text,...buttons){
 }
 function leave(){L=null;window.L=false;document.body.classList.remove('lesson');box.hidden=true}
 function load(fen){
- const [rows,side,c='']=fen.split(' ');
- gen++;busy=false;S={b:rows.split('/').flatMap(r=>[...r].flatMap(x=>x>='1'&&x<='8'?Array(+x).fill(''):[x])),w:side==='w',c,ep:-1,h:0};
+ const [rows,side,c='',ep]=fen.split(' ');
+ gen++;busy=false;S={b:rows.split('/').flatMap(r=>[...r].flatMap(x=>x>='1'&&x<='8'?Array(+x).fill(''):[x])),w:side==='w',c,ep:ep?'abcdefgh'.indexOf(ep[0])+(8-ep[1])*8:-1,h:0};
  human=S.w;past=[];hist=[];notes=[];sel=-1;over='';$('promo').hidden=true;draw3d();
 }
 const exit=()=>button('Dersler',()=>{menu()});
 function step(){
- const quiz=L.u===7,[u,i]=quiz?QUIZ[L.i]:[L.u,L.i],[fen,text,moves]=UNITS[u][2][i];
+ const quiz=L.u===UNITS.length,[u,i]=quiz?QUIZ[L.i]:[L.u,L.i],[fen,text,moves]=UNITS[u][2][i];
  L.moves=moves.split(' ');L.solved=false;load(fen);
  $('status').textContent=quiz?`Ünite değerlendirme: ${L.i+1}/${QUIZ.length} · Doğru: ${L.score}`:`${UNITS[u][1]}: ${L.i+1}/${UNITS[u][2].length}`;
  say(quiz?'Sınav sorusu, ipucu yok. '+text.split('. ').pop():text,exit());
@@ -1084,7 +1092,7 @@ function start(u){
  d.close();$('home').hidden=true;L={u,i:0,score:0};window.L=true;document.body.classList.add('lesson');step();$('board').scrollIntoView({block:'nearest'});
 }
 function next(){
- const quiz=L.u===7,len=quiz?QUIZ.length:UNITS[L.u][2].length;
+ const quiz=L.u===UNITS.length,len=quiz?QUIZ.length:UNITS[L.u][2].length;
  if(++L.i<len)return step();
  const ok=!quiz||L.score>=5;if(ok)mark_(L.u);
  say(quiz?`${len} sorudan ${L.score} doğru. ${ok?'Tebrikler, üniteyi geçtin! Sırada benimle maç var.':'Geçmek için 5 doğru gerek. Dersleri tekrar edip yeniden dene.'}`:'Bu bölümü tamamladın, tebrikler!',button('Dersler',menu,'o go'));
@@ -1097,7 +1105,7 @@ function menu(){
  if(L){over=' ';$('home').hidden=false}
  leave();const grid=el('div','units');
  const items=[...UNITS.map(u=>[u[0],u[1]]),['📝','Ünite değerlendirme'],['🤝','Koçunla maç']];
- items.forEach(([ic,name],u)=>{const b=button(`<i>${ic}</i>${name}`,()=>u===8?match():start(u),'unit'+(done.includes(u)?' done':''));grid.append(b)});
+ items.forEach(([ic,name],u)=>{const b=button(`<i>${ic}</i>${name}`,()=>u===UNITS.length+1?match():start(u),'unit'+(done.includes(u)?' done':''));grid.append(b)});
  d.textContent='';d.append(el('h2','','📚 Satranç dersi'),el('p','',`Koçun: ${COACH[cid][0]}`),grid,button('Koçu değiştir',()=>{d.close();document.querySelector('.panel .coach').click()}),button('Kapat',()=>d.close()));
  if(!d.open)d.showModal();
 }
@@ -1107,7 +1115,7 @@ const basePlay=play;
 play=function(m){
  if(L){
   if(L.solved)return;
-  const quiz=L.u===7,right=L.moves.includes(uci(m));
+  const quiz=L.u===UNITS.length,right=L.moves.includes(uci(m));
   if(!right&&!quiz){sel=-1;draw3d();say('Bu değil. Açıklamayı tekrar düşün: '+UNITS[L.u][2][L.i][1],exit());return}
   L.solved=true;if(right){S=make(S,m);if(quiz)L.score++}
   sel=-1;draw3d();tone(right?660:180,.25,'triangle',0,.25);
@@ -1125,7 +1133,7 @@ render=function(){
  if(L)leave();
  if(coachMatch&&!hist.length){coachMatch=false;box.hidden=true}
  baseRender();
- if(coachMatch){$('foe').hidden=false;if(over){mark_(8);say('Güzel maçtı! Maçı incele düğmesiyle birlikte bakalım.')}}
+ if(coachMatch){$('foe').hidden=false;if(over){mark_(UNITS.length+1);say('Güzel maçtı! Maçı incele düğmesiyle birlikte bakalım.')}}
 };
 }
 </script>
@@ -1218,7 +1226,7 @@ function show(g){
  (win?[523,659,784,1047]:loss?[392,330,262]:[440,440]).forEach((f,n)=>tone(f,.35,'triangle',n*.13,.22));
  setTimeout(()=>{
   if(g!==gen||!over)return;
-  const why=over.startsWith('Tepe')?'tepeye çıkarak':over.startsWith('3 Şah')?'üçüncü şahla':over.startsWith('Pes')?'pes ettiğin için':over.startsWith('Anlaşma')?'anlaşmayla':over.startsWith('Şah mat')?'şah matla':over.startsWith('Süre')?'süre bittiği için':over.startsWith('Pat')?'pat ile':over.startsWith('Üç')?'üç kez tekrarla':over.startsWith('50')?'50 hamle kuralıyla':'yetersiz materyalle';
+  const why=over.startsWith('Rakip')?'rakip pes ettiği için':over.startsWith('Tepe')?'tepeye çıkarak':over.startsWith('3 Şah')?'üçüncü şahla':over.startsWith('Pes')?'pes ettiğin için':over.startsWith('Anlaşma')?'anlaşmayla':over.startsWith('Şah mat')?'şah matla':over.startsWith('Süre')?'süre bittiği için':over.startsWith('Pat')?'pat ile':over.startsWith('Üç')?'üç kez tekrarla':over.startsWith('50')?'50 hamle kuralıyla':'yetersiz materyalle';
   const foe=$('foe').hidden?'Rakip':$('foe').textContent;
   card=el('div','',`<header><h2>${win?'Kazandın!':loss?'Kaybettin':'Berabere'}</h2><div>${why}</div></header><div class="vs"><div>🙂<small>Sen</small></div><b>${win?'1 - 0':loss?'0 - 1':'½ - ½'}</b><div>♞<small></small></div></div><div class="acts"></div>`);
   card.id='over';card.style.setProperty('--h',win?'linear-gradient(#81b64c,#5d8a34)':loss?'#55514c':'#6f6b66');
@@ -1406,10 +1414,10 @@ const select=(label,key,opts,after)=>{const s=el('select');opts.forEach(([v,n])=
 const range=(label,key,min,max,step)=>{const r=el('input');r.type='range';r.min=min;r.max=max;r.step=step;r.value=C[key];r.oninput=()=>{C[key]=+r.value;apply();store()};dlg.append(el('label','',label),r)};
 function settings(){
  dlg.textContent='';dlg.append(el('h2','','⚙️ Ayarlar'));
- const device=btn('📱 Cihaz ve tahta boyutu',()=>{dlg.close();[...document.querySelectorAll('#home .card')].find(c=>c.textContent.includes('Cihaz'))?.click()},'o go');device.style.cssText='display:block;width:100%';dlg.append(device);
+ const device=btn('📱 Cihaz ve tahta boyutu',()=>{dlg.close();[...document.querySelectorAll('#home .card')].find(c=>(c.dataset.tr||c.textContent).includes('Cihaz'))?.click()},'o go');device.style.cssText='display:block;width:100%';dlg.append(device);
  select('Taş görünümü','pieces',[[0,'Klasik'],[1,'Kristal (köşeli)'],[2,'Modern'],[3,'Blok'],[4,'Düz (2B)']]);
  select('Tahta rengi','board',BOARDS.map((b,i)=>[i,b[0]]),paintBoard);
- dlg.append(btn('🎨 Ahşap, mermer, altın temaları',()=>{C.board=0;paintBoard();store();dlg.close();[...document.querySelectorAll('#home .card')].find(c=>c.textContent.includes('Temalar'))?.click()}));
+ dlg.append(btn('🎨 Ahşap, mermer, altın temaları',()=>{C.board=0;paintBoard();store();dlg.close();[...document.querySelectorAll('#home .card')].find(c=>(c.dataset.tr||c.textContent).includes('Temalar'))?.click()}));
  range('Ana ışık','sun',.3,3,.05);range('Ortam ışığı','amb',0,1,.02);range('Işığın yönü','dir',0,360,5);range('Parlaklık','exp',.6,1.8,.05);range('Renk canlılığı','sat',0,2,.05);range('Kamera açısı (sol: tepeden)','tilt',0,50,1);
  select('Gölgeler','shadow',[['net','Net'],['yumusak','Yumuşak'],['kapali','Kapalı']]);
  dlg.append(btn('Sıfırla',()=>{C={...DEF};store();paintBoard();apply();settings()},'o go'));
@@ -1453,7 +1461,7 @@ const prevTap=tap;tap=function(i){if(edit&&window.gameMode==='replay'){
 const prevNew=newGame;newGame=function(){window.custom=false;prevNew()};
 const prevRender=render;render=function(){prevRender();if(edit&&window.gameMode!=='replay')stop()};
 function extras(){
- dlg.textContent='';const go=text=>()=>{dlg.close();[...document.querySelectorAll('#home .card')].find(c=>c.textContent.includes(text))?.click()};
+ dlg.textContent='';const go=text=>()=>{dlg.close();[...document.querySelectorAll('#home .card')].find(c=>(c.dataset.tr||c.textContent).includes(text))?.click()};
  dlg.append(el('h2','','🧰 Ekstra özellikler'),btn('♟️ Tahta yapıcı',editor,'o go'));
  
  dlg.querySelectorAll('.o').forEach(b=>b.style.cssText='display:block;width:100%;margin:6px 0');
@@ -1614,6 +1622,167 @@ piece=function(p){
  return g;
 };
 draw3d();
+}
+</script>
+<script>
+{
+// çevrim içi: Firestore üzerinden rastgele eşleşme
+let ref=null,stop=null,data=null,started=false,starting=false,beat=null;
+const d=el('dialog'),res=el('button','o','🏳️ Pes et'),row=el('div','row');document.body.append(d);row.append(res);row.hidden=true;$('board').after(row);
+const user=()=>window.firebase&&firebase.apps.length?firebase.auth().currentUser:null;
+const show=(text,...kids)=>{d.textContent='';d.append(el('h2','','🌐 Çevrim içi'),el('p','',text),...kids);if(!d.open)d.showModal()};
+const btn=(t,fn)=>{const b=el('button','o go',t);b.onclick=fn;return b};
+const other=()=>data.p.find(x=>x!==user().uid);
+function leave(){
+ clearInterval(beat);stop?.();stop=null;
+ if(ref&&data&&!data.end&&started)ref.update({end:over&&over.includes('kazandın')?user().uid:over&&!over.includes('kaybettin')?'draw':other()}).catch(()=>{});
+ ref=null;data=null;started=false;row.hidden=true;
+}
+function cancel(){const u=user(),l=firebase.firestore().collection('lobby');l.where('uid','==',u.uid).get().then(q=>q.forEach(x=>x.ref.delete())).catch(()=>{});leave();d.close()}
+window.live=async tc=>{
+ const u=user();
+ if(!u){show('Önce Google ile oturum açmalısın.',btn('Oturum aç',()=>{d.close();window.net.open()}));return}
+ leave();show('Rakip aranıyor…',btn('Vazgeç',cancel));
+ const fs=firebase.firestore(),games=fs.collection('games'),lobby=fs.collection('lobby').doc('t'+tc),name=String(window.net.players[u.uid]?.name||'Oyuncu');
+ const mine=games.doc();
+ try{
+  const gid=await fs.runTransaction(async t=>{
+   const w=(await t.get(lobby)).data();
+   if(w&&w.uid!==u.uid&&Date.now()-w.ts<25000){
+    t.set(games.doc(w.gid),{p:[w.uid,u.uid],white:Math.random()<.5?w.uid:u.uid,names:{[w.uid]:w.name,[u.uid]:name},moves:[],tc,end:'',ts:Date.now()});t.delete(lobby);return w.gid;
+   }
+   t.set(lobby,{uid:u.uid,gid:mine.id,name,ts:Date.now()});return mine.id;
+  });
+  if(gid===mine.id)beat=setInterval(()=>lobby.update({ts:Date.now()}).catch(()=>{}),8000);
+  ref=games.doc(gid);stop=ref.onSnapshot(sync,fail);
+ }catch(e){fail(e)}
+};
+function fail(){clearInterval(beat);show('Bağlanılamadı. Firestore kurallarını güncellediğinden emin ol.',btn('Kapat',()=>d.close()))}
+function sync(q){
+ if(!q.exists||!ref)return;data=q.data();const uid=user().uid;
+ if(!started){
+  if(data.end)return;
+  clearInterval(beat);d.close();
+  const keep=choice;choice=data.white===uid?'w':'b';starting=true;newGame();starting=false;choice=keep;
+  started=true;window.gameMode='live';render();$('foe').hidden=false;$('foe').textContent='🌐 '+data.names[other()];row.hidden=false;
+ }
+ const next=data.moves[hist.length];
+ if(next&&!over&&S.w!==human){const m=legal(S).find(x=>uci(x)+(x.pr||'')===next);if(m)play(m)}
+ if(data.end&&!over){gen++;over=data.end===uid?'Rakip pes etti, kazandın!':data.end==='draw'?'Anlaşmalı berabere.':'Pes ettin, kaybettin.';render()}
+ if(over)row.hidden=true;
+}
+let sure=false;
+res.onclick=()=>{if(!ref||over)return;if(!sure){sure=true;res.textContent='Emin misin?';setTimeout(()=>{sure=false;res.textContent='🏳️ Pes et'},3000);return}sure=false;res.textContent='🏳️ Pes et';ref.update({end:other()}).catch(()=>{})};
+const prevBot=botTurn;botTurn=function(){if(!ref&&!starting)prevBot()};
+const prevNew=newGame;newGame=function(){if(!starting)leave();prevNew()};
+const prevPlay=play;
+play=function(m){
+ const mine=S.w===human,code=uci(m)+(m.pr||'');prevPlay(m);
+ if(ref&&started&&mine&&window.gameMode==='live'){
+  const up={moves:[...data.moves,code]};
+  if(over)up.end=over.includes('kazandın')?user().uid:over.startsWith('Şah mat')?other():'draw';
+  data.moves=up.moves;ref.update(up).catch(()=>{});
+ }
+};
+const undo=$('undo').onclick;$('undo').onclick=e=>{if(!ref)undo(e)};
+const prevRender=render;render=function(){prevRender();if(ref&&started&&window.gameMode!=='live'&&!starting)leave()};
+}
+</script>
+<script>
+{
+// dil sistemi: arayüz metinleri (koç konuşmaları ve dersler Türkçe kalır)
+const T_=`Satranç|Chess|Schach|Шахматы
+Oyna|Play|Spielen|Играть
+Botlarla oyna|Play bots|Gegen Bots|Играть с ботами
+Çevrim içi oyna|Play online|Online spielen|Играть онлайн
+Kapat|Close|Schließen|Закрыть
+Süresiz|No clock|Ohne Uhr|Без часов
+Menü|Menu|Menü|Меню
+Günlük bulmaca|Daily puzzle|Tagesrätsel|Задача дня
+Her gün yeni bir mat sorusu|A new mate every day|Täglich ein neues Matt|Новый мат каждый день
+Bulmaca turu|Puzzle tour|Rätseltour|Все задачи
+Arkadaşlar|Friends|Freunde|Друзья
+Arkadaşlarını ekle|Add your friends|Freunde hinzufügen|Добавьте друзей
+Koçunu seç|Choose your coach|Trainer wählen|Выберите тренера
+Maçını kim yorumlasın?|Who reviews your game?|Wer analysiert?|Кто разберёт партию?
+Oyuna dön|Back to game|Zurück zum Spiel|Вернуться к игре
+Tahtaya geri git|Go back to the board|Zurück zum Brett|Назад к доске
+Temalar|Themes|Designs|Темы
+Başarımlar|Achievements|Erfolge|Достижения
+Satranç dersi|Chess lessons|Schachkurs|Уроки шахмат
+Profil ve maç geçmişi|Profile and history|Profil und Verlauf|Профиль и история
+Bulmaca yarışı|Puzzle rush|Rätselrennen|Гонка задач
+Kare bulma|Find the square|Feld finden|Найди поле
+Oyun modları|Game modes|Spielmodi|Режимы игры
+Lig ve görevler|League and tasks|Liga und Aufgaben|Лига и задания
+Cihaz ve ekran boyutu|Device and screen size|Gerät und Größe|Устройство и размер
+Yılbaşı süsleri|Holiday decorations|Weihnachtsdeko|Новогодний декор
+Galibiyet|Wins|Siege|Победы
+Mağlubiyet|Losses|Niederlagen|Поражения
+Seri|Streak|Serie|Серия
+Bulmaca|Puzzles|Rätsel|Задачи
+Yeni oyun|New game|Neues Spiel|Новая игра
+Geri al|Undo|Zurück|Отменить ход
+Ses açık|Sound on|Ton an|Звук вкл.
+Ses kapalı|Sound off|Ton aus|Звук выкл.
+Rengin|Your colour|Deine Farbe|Ваш цвет
+Beyaz|White|Weiß|Белые
+Siyah|Black|Schwarz|Чёрные
+Rastgele|Random|Zufall|Случайно
+Sıra sende (beyaz)|Your move (white)|Du bist dran (Weiß)|Ваш ход (белые)
+Sıra sende (siyah)|Your move (black)|Du bist dran (Schwarz)|Ваш ход (чёрные)
+Bot düşünüyor…|Bot is thinking…|Bot denkt…|Бот думает…
+Pes et|Resign|Aufgeben|Сдаться
+Teklif|Offer draw|Remis anbieten|Ничья?
+İpucu|Hint|Tipp|Подсказка
+Analiz|Analysis|Analyse|Анализ
+Maçı incele|Review game|Partie analysieren|Разбор партии
+Yeni rakip|New opponent|Neuer Gegner|Новый соперник
+Rövanş|Rematch|Revanche|Реванш
+Kazandın!|You won!|Gewonnen!|Вы победили!
+Kaybettin|You lost|Verloren|Вы проиграли
+Berabere|Draw|Remis|Ничья
+Sen|You|Du|Вы
+Rakibini seç|Choose your opponent|Gegner wählen|Выберите соперника
+Ayarlar|Settings|Einstellungen|Настройки
+Tahta yapıcı|Board editor|Bretteditor|Редактор доски
+Ekstra özellikler|Extras|Extras|Дополнительно
+Tamam|OK|OK|ОК
+Vazgeç|Cancel|Abbrechen|Отмена
+Rakip aranıyor…|Looking for an opponent…|Gegner wird gesucht…|Ищем соперника…
+Oturum aç|Sign in|Anmelden|Войти
+Google ile oturum aç|Sign in with Google|Mit Google anmelden|Войти через Google
+Misafir olarak oyna|Play as guest|Als Gast spielen|Играть как гость
+Satranç’a hoş geldin|Welcome to Chess|Willkommen beim Schach|Добро пожаловать`.split('\n').map(l=>l.split('|'));
+const map=new Map(T_.map(r=>[r[0],r]));
+let lang=0;try{lang=+localStorage.getItem('lang')||0}catch(e){}
+const seen=new WeakMap();
+document.querySelectorAll('#home .card').forEach(c=>c.dataset.tr=c.textContent);
+function one(n){
+ if(n.parentElement?.closest('script,style,textarea'))return;
+ let r=seen.get(n);if(!r||n.nodeValue!==r.t)r={o:n.nodeValue};
+ let out=r.o;
+ if(lang){const m=/^([^\p{L}]*)([\s\S]*?)(\s*)$/u.exec(r.o),hit=m&&map.get(m[2]);if(hit)out=m[1]+hit[lang]+m[3]}
+ r.t=out;seen.set(n,r);if(n.nodeValue!==out)n.nodeValue=out;
+}
+function all(root){if(root.nodeType===3)return one(root);const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())one(n)}
+new MutationObserver(list=>{for(const m of list){if(m.type==='characterData')one(m.target);else m.addedNodes.forEach(all)}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+const d=el('dialog'),b=el('button','corner','🌐');b.style.right='66px';b.setAttribute('aria-label','Dil / Language');document.body.append(d,b);
+b.onclick=()=>{d.textContent='';d.append(el('h2','','🌐 Dil / Language'),...['Türkçe','English','Deutsch','Русский'].map((t,i)=>{const x=el('button','o',t);x.style.cssText='display:block;width:100%;margin:6px 0';x.setAttribute('aria-pressed',i===lang);x.onclick=()=>{lang=i;try{localStorage.setItem('lang',i)}catch(e){}document.documentElement.lang=['tr','en','de','ru'][i];all(document.body);d.close()};return x}));d.showModal()};
+all(document.body);
+}
+</script>
+<script>
+{
+// derste taş seçmek dersi kapatmasın: seçim yalnızca tahtayı yeniden çizer
+const prevTap=tap;
+tap=function(i){
+ if(!window.L)return prevTap(i);
+ if(over||busy||S.w!==human)return;
+ const m=legal(S).find(x=>x.f===sel&&x.t===i);
+ if(m)return play(m);
+ sel=S.b[i]&&white(S.b[i])===human&&i!==sel?i:-1;draw3d();
+};
 }
 </script>
 </body>
